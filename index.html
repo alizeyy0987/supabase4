@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Auth System | Supabase</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0d6efd, #6610f2);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 15px;
+    }
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card shadow-lg p-4">
+
+  <!-- LOGIN -->
+  <div id="loginPage">
+    <h3 class="text-center mb-3">Login</h3>
+    <input id="loginEmail" type="email" class="form-control mb-2" placeholder="Email">
+    <input id="loginUserName" type="text" class="form-control mb-3" placeholder="UserName">
+    <input id="loginPassword" type="password" class="form-control mb-4" placeholder="Password">
+   
+    <button id="loginBtn" class="btn btn-primary w-100">Login</button>
+    <p class="text-center mt-3">
+      Don't have an account?
+      <a href="#" id="signupLink">Signup</a>
+    </p>
+  </div>
+
+  <!-- SIGNUP -->
+  <div id="signupPage" class="hidden">
+    <h3 class="text-center mb-3">Signup</h3>
+    <input id="signupEmail" type="email" class="form-control mb-2" placeholder="Email">
+    <input id="signupusername" type="text" class="form-control mb-3" placeholder="UserName">
+    <input id="signupPassword" type="password" class="form-control mb-3" placeholder="Password">
+    <button id="signupBtn" class="btn btn-success w-100">Create Account</button>
+    <p class="text-center mt-3">
+      Already have an account?
+      <a href="#" id="loginLink">Login</a>
+    </p>
+  </div>
+
+  <!-- HOME -->
+  <div id="homePage" class="hidden text-center">
+    <h3>Welcome 🎉</h3>
+    <p id="userEmail" class="text-muted"></p>
+    <button id="logoutBtn" class="btn btn-danger w-100">Logout</button>
+  </div>
+
+</div>
+
+<!-- Supabase -->
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js";
+
+  /* 🔹 APNA SUPABASE DATA */
+  const SUPABASE_URL = "https://slzkrltxfuwpwnzlwdea.supabase.co";
+  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNsemtybHR4ZnV3cHduemx3ZGVhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ0OTk0ODUsImV4cCI6MjA4MDA3NTQ4NX0.lVvwkQiyRDe8iUJBVF7Er0aylBxjiy4SoAEEgZ4X42c";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const loginPage = document.getElementById("loginPage");
+  const signupPage = document.getElementById("signupPage");
+  const homePage = document.getElementById("homePage");
+  const userEmail = document.getElementById("userEmail");
+
+  const loginBtn = document.getElementById("loginBtn");
+  const signupBtn = document.getElementById("signupBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const signupLink = document.getElementById("signupLink");
+  const loginLink = document.getElementById("loginLink");
+
+  function showHome(email) {
+    loginPage.classList.add("hidden");
+    signupPage.classList.add("hidden");
+    homePage.classList.remove("hidden");
+    userEmail.innerText = email;
+  }
+
+  function showLogin() {
+    signupPage.classList.add("hidden");
+    homePage.classList.add("hidden");
+    loginPage.classList.remove("hidden");
+  }
+
+  function showSignup() {
+    loginPage.classList.add("hidden");
+    signupPage.classList.remove("hidden");
+  }
+
+  async function signup() {
+    const email = document.getElementById("signupEmail").value;
+    const UserName = document.getElementById("signupusername").value;
+    const password = document.getElementById("signupPassword").value;
+
+    const { error } = await supabase.auth.signUp({ email, password, UserName });
+
+    if (error) alert(error.message);
+    else {
+      alert("Signup successful! Login now.");
+      showLogin();
+    }
+  }
+
+  async function login() {
+    const email = document.getElementById("loginEmail").value;
+    const UserName = document.getElementById("loginUserName").value;
+    const password = document.getElementById("loginPassword").value;
+
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) alert(error.message);
+    else showHome(data.user.email);
+  }
+
+  async function logout() {
+    await supabase.auth.signOut();
+    showLogin();
+  }
+
+  loginBtn.addEventListener("click", login);
+  signupBtn.addEventListener("click", signup);
+  logoutBtn.addEventListener("click", logout);
+
+  signupLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    showSignup();
+  });
+
+  loginLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    showLogin();
+  });
+
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (session) showHome(session.user.email);
+  });
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) showHome(session.user.email);
+</script>
+
+</body>
+</html>
